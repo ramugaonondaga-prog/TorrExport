@@ -7,6 +7,7 @@
 
         var interceptActive = false;
         var interceptTimeout = null;
+        var tempHashes = [];
 
         function getTorrServerUrl() {
             var url = Lampa.Storage.field('torrserver_url');
@@ -20,13 +21,34 @@
         }
 
         function getAuthHeaders() {
-            var headers = {};
+            var headers = { 'Content-Type': 'application/json' };
             if (Lampa.Storage.field('torrserver_auth')) {
                 var login = Lampa.Storage.field('torrserver_login') || '';
                 var pass = Lampa.Storage.field('torrserver_password') || '';
                 headers['Authorization'] = 'Basic ' + btoa(login + ':' + pass);
             }
             return headers;
+        }
+
+        // Удаление временного торрента из базы TorrServer
+        function removeTorrentFromDB(hash) {
+            if (!hash) return;
+            var tsUrl = getTorrServerUrl();
+            if (!tsUrl) return;
+
+            $.ajax({
+                url: tsUrl + '/torrents',
+                type: 'POST',
+                data: JSON.stringify({ action: 'rem', hash: hash }),
+                headers: getAuthHeaders()
+            });
+        }
+
+        function cleanupAllTempHashes() {
+            while (tempHashes.length > 0) {
+                var h = tempHashes.pop();
+                removeTorrentFromDB(h);
+            }
         }
 
         function fetchAndOpenM3U(hash, title) {
@@ -39,9 +61,25 @@
                 title: title || 'Плейлист TorrServer',
                 url: playlistUrl
             });
+
+            // Удаляем запись из базы TorrServer через 3 секунды (поток в памяти при этом продолжает идти в плеер)
+            setTimeout(function () {
+                removeTorrentFromDB(hash);
+            }, 3000);
+        }
+        // Очищаем временные торренты при закрытии плеера или возврате в Lampa
+        if (window.Lampa && Lampa.Player && Lampa.Player.listener) {
+            Lampa.Player.listener.follow('destroy', function () {
+                cleanupAllTempHashes();
+            });
         }
 
-        // Перехватываем встроенный метод Lampa.Torserver.add
+        $(window).on('focus', function () {
+            if (tempHashes.length > 0) {
+                cleanupAllTempHashes();
+            }
+        });
+
         if (window.Lampa && Lampa.Torserver && typeof Lampa.Torserver.add === 'function') {
             var origTorserverAdd = Lampa.Torserver.add;
             Lampa.Torserver.add = function (data, call, error) {
@@ -49,12 +87,14 @@
                     interceptActive = false;
                     clearTimeout(interceptTimeout);
 
-                    // Делаем торрент временным
+                    // Очищаем предыдущие временные торренты перед запуском нового
+                    cleanupAllTempHashes();
+
                     data.save_to_db = false;
-                    Lampa.Noty.show('2. Перехвачен magnet: ' + (data.title || 'без названия'));
 
                     var wrappedCall = function (res) {
                         if (res && res.hash) {
+                            tempHashes.push(res.hash);
                             fetchAndOpenM3U(res.hash, data.title);
                         } else {
                             Lampa.Noty.show('Ошибка: TorrServer не вернул hash');
@@ -67,6 +107,7 @@
                 return origTorserverAdd.apply(this, arguments);
             };
         }
+
         setInterval(function () {
             var selectBox = $('.selectbox');
             if (!selectBox.length) return;
@@ -99,18 +140,12 @@
                 e.preventDefault();
                 e.stopPropagation();
 
-                Lampa.Noty.show('1. Нажата кнопка, вызываем Мои торренты...');
-
                 interceptActive = true;
                 clearTimeout(interceptTimeout);
                 interceptTimeout = setTimeout(function () {
-                    if (interceptActive) {
-                        interceptActive = false;
-                        Lampa.Noty.show('Таймаут: Lampa.Torserver.add не вызвался');
-                    }
+                    interceptActive = false;
                 }, 4000);
 
-                // Пробуем вызвать событие выбора на штатном пункте
                 addTorrentsItem.trigger('hover:enter');
             });
 
