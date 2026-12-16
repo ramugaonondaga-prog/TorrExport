@@ -58,9 +58,11 @@
 
             Lampa.Player.play({
                 title: title || 'Плейлист TorrServer',
-                url: playlistUrl
+                url: playlistUrl,
+                fullscreen: false
             });
         }
+
         if (window.Lampa && Lampa.Player && Lampa.Player.listener) {
             Lampa.Player.listener.follow('destroy', function () {
                 cleanupAllTempHashes();
