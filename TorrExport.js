@@ -144,7 +144,7 @@
                 addTorrentsItem.trigger('hover:enter');
             });
 
-            itemsContainer.prepend(newItem);
+            addTorrentsItem.before(newItem);
             if (Lampa.Controller && Lampa.Controller.enabled().name === 'select') {
                 Lampa.Controller.collectionSet(itemsContainer);
                 Lampa.Controller.collectionFocus(newItem[0], itemsContainer);
