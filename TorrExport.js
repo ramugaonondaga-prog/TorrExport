@@ -30,7 +30,6 @@
             return headers;
         }
 
-        // Удаление временного торрента из базы TorrServer
         function removeTorrentFromDB(hash) {
             if (!hash) return;
             var tsUrl = getTorrServerUrl();
@@ -61,23 +60,21 @@
                 title: title || 'Плейлист TorrServer',
                 url: playlistUrl
             });
-
-            // Удаляем запись из базы TorrServer через 3 секунды (поток в памяти при этом продолжает идти в плеер)
-            setTimeout(function () {
-                removeTorrentFromDB(hash);
-            }, 3000);
         }
-        // Очищаем временные торренты при закрытии плеера или возврате в Lampa
         if (window.Lampa && Lampa.Player && Lampa.Player.listener) {
             Lampa.Player.listener.follow('destroy', function () {
                 cleanupAllTempHashes();
             });
         }
 
+        var focusCleanupTimer = null;
         $(window).on('focus', function () {
-            if (tempHashes.length > 0) {
-                cleanupAllTempHashes();
-            }
+            clearTimeout(focusCleanupTimer);
+            focusCleanupTimer = setTimeout(function () {
+                if (tempHashes.length > 0 && document.hasFocus()) {
+                    cleanupAllTempHashes();
+                }
+            }, 2000);
         });
 
         if (window.Lampa && Lampa.Torserver && typeof Lampa.Torserver.add === 'function') {
@@ -87,9 +84,7 @@
                     interceptActive = false;
                     clearTimeout(interceptTimeout);
 
-                    // Очищаем предыдущие временные торренты перед запуском нового
                     cleanupAllTempHashes();
-
                     data.save_to_db = false;
 
                     var wrappedCall = function (res) {
