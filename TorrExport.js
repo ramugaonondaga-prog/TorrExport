@@ -128,7 +128,7 @@
             if (sub.length) {
                 sub.text('Плейлист в плеер');
             } else {
-                newItem.append('<div class="selectbox-item__subtitle">Временный magnet в TorrServer → плейлист в плеер</div>');
+                newItem.append('<div class="selectbox-item__subtitle">Плейлист в плеер</div>');
             }
 
             newItem.on('hover:enter click', function (e) {
