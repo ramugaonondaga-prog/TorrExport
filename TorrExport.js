@@ -33,35 +33,11 @@
             var tsUrl = getTorrServerUrl();
             var playlistUrl = tsUrl + '/stream/playlist.m3u?link=' + hash + '&m3u&_t=' + Date.now();
 
-            Lampa.Noty.show('3. Скачивание M3U: ' + (title || hash));
+            Lampa.Noty.show('Запуск в плеере: ' + (title || hash));
 
-            $.ajax({
-                url: playlistUrl,
-                type: 'GET',
-                headers: getAuthHeaders(),
-                timeout: 15000,
-                success: function (m3uContent) {
-                    if (!m3uContent || m3uContent.indexOf('#EXTM3U') === -1) {
-                        Lampa.Noty.show('Ошибка: TorrServer вернул пустой M3U');
-                        return;
-                    }
-
-                    var blob = new Blob([m3uContent], { type: 'audio/x-mpegurl;charset=utf-8' });
-                    var blobUrl = URL.createObjectURL(blob);
-                    var a = document.createElement('a');
-                    a.href = blobUrl;
-                    a.download = 'lampa_' + Date.now() + '.m3u';
-                    document.body.appendChild(a);
-                    a.click();
-                    document.body.removeChild(a);
-
-                    setTimeout(function () {
-                        URL.revokeObjectURL(blobUrl);
-                    }, 10000);
-                },
-                error: function (xhr, status) {
-                    Lampa.Noty.show('Ошибка получения M3U: ' + status);
-                }
+            Lampa.Player.play({
+                title: title || 'Плейлист TorrServer',
+                url: playlistUrl
             });
         }
 
