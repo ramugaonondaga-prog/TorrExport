@@ -54,14 +54,13 @@
             var tsUrl = getTorrServerUrl();
             var playlistUrl = tsUrl + '/stream/playlist.m3u?link=' + hash + '&m3u&_t=' + Date.now();
 
-            Lampa.Noty.show('Запуск в PotPlayer: ' + (title || hash));
+            Lampa.Noty.show('Запуск в плеере: ' + (title || hash));
 
-            // Запускаем напрямую через протокол potplayer:// без флага /fullscreen от Lampa
-            var link = document.createElement('a');
-            link.href = 'potplayer://' + playlistUrl;
-            document.body.appendChild(link);
-            link.click();
-            document.body.removeChild(link);
+            Lampa.Player.play({
+                title: title || 'Плейлист TorrServer',
+                url: playlistUrl,
+                fullscreen: false
+            });
         }
 
         if (window.Lampa && Lampa.Player && Lampa.Player.listener) {
